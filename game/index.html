@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BLIGHTFALL — a living-world voxel sandbox</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="BLIGHTFALL voxel world"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <!-- In-game HUD -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <section class="panel objective-panel">
+          <div class="panel-kicker"><span class="pulse-dot"></span> Sanctuary Directive</div>
+          <h2 class="objective-title">Purify the Blight Rifts</h2>
+          <div class="rift-row" id="rift-row">
+            <div class="rift-pip" data-rift="0"><span class="rift-index">I</span><span class="rift-state">Blighted</span></div>
+            <div class="rift-pip" data-rift="1"><span class="rift-index">II</span><span class="rift-state">Blighted</span></div>
+            <div class="rift-pip" data-rift="2"><span class="rift-index">III</span><span class="rift-state">Blighted</span></div>
+          </div>
+          <div class="corruption-head">
+            <span>Corruption</span><strong id="corruption-value">12.0%</strong>
+          </div>
+          <div class="meter"><i id="corruption-fill"></i></div>
+          <div class="heart-line" id="heart-line">Sanctuary Heart · stable</div>
+        </section>
+
+        <section class="panel score-panel">
+          <div class="score-row">
+            <span class="hud-label">Score</span>
+            <strong id="score-value">0</strong>
+          </div>
+          <div class="health-row">
+            <span class="hud-label">Vitality</span>
+            <strong id="health-value">100</strong>
+          </div>
+          <div class="health-bar"><i id="health-fill"></i></div>
+          <div class="stat-mini"><span id="mined-value">0</span> mined · <span id="placed-value">0</span> built</div>
+        </section>
+
+        <div id="crosshair" class="crosshair" aria-hidden="true">
+          <span></span><span></span><i></i>
+        </div>
+
+        <div id="rift-warning" class="rift-warning hidden">Blight contact</div>
+
+        <div class="hotbar-wrap">
+          <div id="selected-label" class="selected-label"><strong>Verdant Grass</strong><span id="selected-count">24</span></div>
+          <div id="hotbar" class="hotbar" role="toolbar" aria-label="Block hotbar"></div>
+          <div class="hint-line" id="hint-line"><b>LMB</b> mine <b>RMB</b> place <b>C</b> craft Ward / Beacon <b>M</b> mute</div>
+        </div>
+
+        <div id="toast" class="toast" role="status"></div>
+        <div id="interact-hint" class="interact-hint hidden">Click the world to capture the mouse</div>
+      </div>
+
+      <!-- Title screen -->
+      <div id="title-screen" class="screen title-screen hidden">
+        <div class="title-copy">
+          <div class="title-kicker">The Sanctuary is failing</div>
+          <h1>BLIGHT<span>FALL</span></h1>
+          <p class="title-sub">A living voxel world. Three rifts of violet rot are eating it block by block.<br />Build wards. Raise beacons. Purify what remains.</p>
+          <div class="title-actions">
+            <button id="play-button" class="btn btn-primary" type="button"><span class="btn-key">▶</span> PLAY</button>
+            <span class="title-meta">Survival · Sandbox · 3 Rifts</span>
+          </div>
+        </div>
+        <div class="controls-bar">
+          <div class="control"><kbd>W A S D</kbd><span>Move</span></div>
+          <div class="control"><kbd>Mouse</kbd><span>Look</span></div>
+          <div class="control"><kbd>LMB</kbd><span>Mine</span></div>
+          <div class="control"><kbd>RMB / E</kbd><span>Place</span></div>
+          <div class="control"><kbd>1–9</kbd><span>Blocks</span></div>
+          <div class="control"><kbd>C</kbd><span>Quick craft</span></div>
+          <div class="control"><kbd>Shift</kbd><span>Sprint</span></div>
+          <div class="control"><kbd>Ctrl</kbd><span>Crouch</span></div>
+        </div>
+        <div class="title-footer">
+          <span>BLIGHTFALL</span>
+          <span>Sun-Crystal · Ward Stone · Purifier Beacon</span>
+        </div>
+      </div>
+
+      <!-- Game over -->
+      <div id="gameover-screen" class="screen end-screen hidden">
+        <div class="end-card">
+          <div class="end-kicker">Sanctuary lost</div>
+          <h2 class="end-title">SANCTUARY FALLEN</h2>
+          <p id="gameover-reason" class="end-reason">The blight reached the Sanctuary Heart.</p>
+          <div class="end-stats">
+            <div><span>Final score</span><strong id="go-score">0</strong></div>
+            <div><span>Rifts cleared</span><strong id="go-rifts">0 / 3</strong></div>
+            <div><span>Blocks mined</span><strong id="go-mined">0</strong></div>
+            <div><span>Blocks placed</span><strong id="go-placed">0</strong></div>
+            <div><span>Blocks purified</span><strong id="go-purified">0</strong></div>
+            <div><span>Time survived</span><strong id="go-time">0:00</strong></div>
+          </div>
+          <button id="restart-button" class="btn btn-restart" type="button"><kbd>R</kbd> RESTART</button>
+          <p class="end-hint">Every block you built is gone. The world will be born again.</p>
+        </div>
+      </div>
+
+      <!-- Victory -->
+      <div id="victory-screen" class="screen end-screen hidden">
+        <div class="end-card victory-card">
+          <div class="end-kicker victory-kicker">All three rifts purified</div>
+          <h2 class="end-title victory-title">THE SANCTUARY ENDURES</h2>
+          <p class="end-reason">Violet rot gives way to green. The Heart still beats.</p>
+          <div class="end-stats">
+            <div><span>Final score</span><strong id="win-score">0</strong></div>
+            <div><span>Rifts cleared</span><strong>3 / 3</strong></div>
+            <div><span>Blocks mined</span><strong id="win-mined">0</strong></div>
+            <div><span>Blocks placed</span><strong id="win-placed">0</strong></div>
+            <div><span>Blocks purified</span><strong id="win-purified">0</strong></div>
+            <div><span>Time</span><strong id="win-time">0:00</strong></div>
+          </div>
+          <button id="restart-win-button" class="btn btn-primary" type="button"><kbd>R</kbd> PLAY AGAIN</button>
+          <p class="end-hint">The valley remembers who saved it.</p>
+        </div>
+      </div>
+
+      <div id="loading" class="loading">Growing the valley<span>.</span><span>.</span><span>.</span></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
