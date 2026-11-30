@@ -1,7 +1,7 @@
 // BLIGHTFALL — procedural voxel world.
 //
 // One 96 x 48 x 96 world, generated from a seed: rolling meadows, a winding river with a pond,
-// oak groves, riftstone cliffs and a natural stone arch, sun-crystal veins under the surface, and
+// briarwood groves, riftstone cliffs and a natural stone arch, sun-crystal veins under the surface, and
 // the Sanctuary Heart monument at the centre. Three Blight Rift sites are carved out for the
 // simulation to grow from. Every block change marks its chunk dirty for the mesher.
 

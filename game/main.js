@@ -980,7 +980,7 @@ function stageFrame() {
   player.bobEnabled = false;
   player.applyCamera(0.016);
 
-  // Open the crest around the camera so no oak canopy shades the hero view. Clearing from the
+  // Open the crest around the camera so no briarwood canopy shades the hero view. Clearing from the
   // terrain height upward removes the whole tree, trunks included.
   for (let x = 34; x <= 68; x++) {
     for (let z = 76; z <= 96; z++) {

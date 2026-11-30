@@ -44,9 +44,9 @@ export const BLOCKS = [
   { id: 2, key: 'dirt', name: 'Loam', solid: true, tex: { all: TILES.DIRT }, hardness: 0.32, color: 0x7c5739, blight: 16 },
   { id: 3, key: 'stone', name: 'Riftstone', solid: true, tex: { all: TILES.STONE }, hardness: 0.72, color: 0x8d8f96, blight: 16 },
   { id: 4, key: 'cobble', name: 'Cobbled Riftstone', solid: true, tex: { all: TILES.COBBLE }, hardness: 0.66, color: 0x7f8089, blight: 16 },
-  { id: 5, key: 'log', name: 'Oak Wood', solid: true, tex: { top: TILES.LOG_TOP, side: TILES.LOG_SIDE, bottom: TILES.LOG_TOP }, hardness: 0.56, color: 0x6b482b, blight: 15 },
-  { id: 6, key: 'planks', name: 'Oak Planks', solid: true, tex: { all: TILES.PLANKS }, hardness: 0.46, color: 0xb98b55, blight: 15 },
-  { id: 7, key: 'leaves', name: 'Oak Leaves', solid: true, tex: { all: TILES.LEAVES }, hardness: 0.22, color: 0x3d8f35, blight: 15 },
+  { id: 5, key: 'log', name: 'Briarwood Log', solid: true, tex: { top: TILES.LOG_TOP, side: TILES.LOG_SIDE, bottom: TILES.LOG_TOP }, hardness: 0.56, color: 0x6b482b, blight: 15 },
+  { id: 6, key: 'planks', name: 'Briarwood Planks', solid: true, tex: { all: TILES.PLANKS }, hardness: 0.46, color: 0xb98b55, blight: 15 },
+  { id: 7, key: 'leaves', name: 'Briarwood Leaves', solid: true, tex: { all: TILES.LEAVES }, hardness: 0.22, color: 0x3d8f35, blight: 15 },
   { id: 8, key: 'sand', name: 'River Sand', solid: true, tex: { all: TILES.SAND }, hardness: 0.3, color: 0xe2d29b, blight: 16 },
   { id: 9, key: 'water', name: 'River Water', solid: false, transparent: true, liquid: true, tex: { all: TILES.WATER }, hardness: Infinity, color: 0x2f83d2 },
   { id: 10, key: 'crystal', name: 'Sun-Crystal Ore', solid: true, glow: true, tex: { all: TILES.CRYSTAL }, hardness: 1.05, color: 0xffc74f, blight: 14 },
@@ -232,7 +232,7 @@ export function buildAtlasCanvas() {
     speckle(put, rand, 0x6b6d74, 10, 0.2);
   });
 
-  // Oak log side.
+  // Briarwood log side.
   tilePixels(ctx, TILES.LOG_SIDE, (put, rand) => {
     baseFill(put, rand, 0x6c4a2c, 0.16);
     const stripes = [0, 3, 6, 9, 12, 15];
@@ -250,7 +250,7 @@ export function buildAtlasCanvas() {
     put(7, 5, [90, 62, 36]);
   });
 
-  // Oak log top: growth rings.
+  // Briarwood log top: growth rings.
   tilePixels(ctx, TILES.LOG_TOP, (put, rand) => {
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 16; x++) {
@@ -263,7 +263,7 @@ export function buildAtlasCanvas() {
     for (let i = 0; i < 3; i++) put(7 + ((rand() * 3) | 0) - 1, 7 + ((rand() * 3) | 0) - 1, [58, 38, 21]);
   });
 
-  // Oak planks.
+  // Briarwood planks.
   tilePixels(ctx, TILES.PLANKS, (put, rand) => {
     baseFill(put, rand, 0xb2854f, 0.14);
     for (let y = 0; y < 16; y++) {
@@ -279,7 +279,7 @@ export function buildAtlasCanvas() {
     for (const [x, y] of [[3, 1], [10, 5], [7, 9], [14, 13]]) put(x, y, [120, 92, 58]);
   });
 
-  // Oak leaves: clumped foliage with dark gaps.
+  // Briarwood leaves: clumped foliage with dark gaps.
   tilePixels(ctx, TILES.LEAVES, (put, rand) => {
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 16; x++) {
