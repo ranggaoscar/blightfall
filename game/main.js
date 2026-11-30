@@ -295,10 +295,10 @@ const THEMES = {
   noon: {
     top: 0x3f95e6,
     horizon: 0xd8edfb,
-    ground: 0x6d8070,
-    fog: 0xbcd9ee,
-    fogNear: 62,
-    fogFar: 190,
+    ground: 0xd8edfb,
+    fog: 0xd8edfb,
+    fogNear: 55,
+    fogFar: 175,
     sun: 0xfff0d2,
     sunIntensity: 2.7,
     sunPos: [95, 130, 60],
@@ -652,10 +652,65 @@ camera.add(headLight);
 
 const selection = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006, 1.006, 1.006)),
-  new THREE.LineBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.92, depthTest: true })
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false })
 );
 selection.visible = false;
 scene.add(selection);
+
+// A transparent crack shell laid over the block being mined, so progress reads at a glance as
+// real damage rather than only a colour change on the selection wireframe.
+function crackTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.lineCap = 'round';
+  const branches = [
+    [[4, 12], [16, 17], [22, 25], [19, 35]],
+    [[57, 7], [46, 14], [40, 21], [43, 29]],
+    [[8, 51], [21, 46], [29, 49], [34, 57]],
+    [[36, 4], [34, 13], [37, 19], [33, 27]],
+    [[44, 58], [40, 47], [43, 40], [38, 33]],
+    [[19, 35], [27, 34], [33, 27]],
+  ];
+  ctx.strokeStyle = 'rgba(20, 13, 8, 0.92)';
+  ctx.lineWidth = 1.7;
+  for (const path of branches) {
+    ctx.beginPath();
+    ctx.moveTo(path[0][0], path[0][1]);
+    for (const [x, y] of path.slice(1)) ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 198, 108, 0.9)';
+  ctx.lineWidth = 0.55;
+  for (const path of branches) {
+    ctx.beginPath();
+    ctx.moveTo(path[0][0] + 0.7, path[0][1] + 0.7);
+    for (const [x, y] of path.slice(1)) ctx.lineTo(x + 0.7, y + 0.7);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+}
+const miningCrack = new THREE.Mesh(
+  new THREE.BoxGeometry(1.008, 1.008, 1.008),
+  new THREE.MeshBasicMaterial({
+    map: crackTexture(),
+    transparent: true,
+    opacity: 0,
+    alphaTest: 0.04,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    toneMapped: false,
+  })
+);
+miningCrack.visible = false;
+miningCrack.renderOrder = 3;
+scene.add(miningCrack);
 
 // --------------------------------------------------------------- interaction
 
@@ -726,10 +781,14 @@ const playerActions = {
     if (!target || progress <= 0) {
       selection.material.color.setHex(0xffffff);
       selection.material.opacity = 0.92;
+      miningCrack.visible = false;
       return;
     }
-    selection.material.color.lerpColors(new THREE.Color(0xffffff), new THREE.Color(0xff8a3d), Math.min(1, progress));
-    selection.material.opacity = 0.75 + Math.sin(progress * 20) * 0.2;
+    selection.material.color.setHex(0xffffff);
+    selection.material.opacity = 0.9 + Math.sin(progress * 20) * 0.08;
+    miningCrack.visible = true;
+    miningCrack.position.set(target.x + 0.5, target.y + 0.5, target.z + 0.5);
+    miningCrack.material.opacity = 0.35 + Math.min(1, progress) * 0.55;
   },
   onJump: () => audio.jump(),
   onLand: (force) => audio.land(force),
@@ -745,6 +804,7 @@ function newGameState(seed) {
   }
   debris.clear();
   sparks.clear();
+  miningCrack.visible = false;
   defeatedRifts = new Set();
   clearChunks();
   world = new VoxelWorld(seed);
@@ -971,9 +1031,9 @@ function updateHud() {
 // ------------------------------------------------------------------- stages
 
 function stageFrame() {
-  const px = 48.5;
+  const px = 50;
   const pz = 90.5;
-  const ground = world.surfaceY(48, 90);
+  const ground = world.surfaceY(50, 90);
   player.reset({ x: px, y: ground + 1.05, z: pz, yaw: 0, pitch: -0.16 });
   player.enabled = false;
   player.frozen = true;
@@ -1000,8 +1060,10 @@ function stageFrame() {
       world.set(bx + dx, bh + 1, bz + dz, (dx + dz) % 2 === 0 ? BLOCK.stone.id : BLOCK.cobble.id);
     }
   }
-  world.set(bx, bh + 2, bz, BLOCK.crystal.id);
+  world.set(bx, bh + 2, bz, BLOCK.stone.id);
   world.set(bx + 1, bh + 2, bz, BLOCK.cobble.id);
+  world.set(bx, bh + 3, bz, BLOCK.crystal.id);
+  world.set(bx + 1, bh + 3, bz, BLOCK.cobble.id);
   world.dirty.clear();
   rebuildAllChunks();
 
@@ -1037,16 +1099,40 @@ function stageFrame() {
   stats.mined = 148;
   stats.placed = 64;
   elapsed = 171;
-  player.target = { x: bx, y: bh + 2, z: bz, id: BLOCK.crystal.id, normal: [0, 1, 0] };
+  // Aim at the ore, then use the actual centre-screen ray so the crosshair, selection box and
+  // mining crack all land on the same block even if the rounded terrain shifts the boulder.
+  const aim = new THREE.Vector3(bx + 0.5, bh + 3.5, bz + 0.5);
+  const aimDir = aim.clone().sub(camera.position).normalize();
+  player.yaw = Math.atan2(-aimDir.x, -aimDir.z);
+  player.pitch = Math.asin(aimDir.y);
+  player.applyCamera(0.016);
+  let hit = player.raycast(24);
+  const nearOutcrop = hit && Math.abs(hit.x - bx) <= 3 && Math.abs(hit.z - bz) <= 3 && Math.abs(hit.y - (bh + 3)) <= 2;
+  if (nearOutcrop && hit.id !== BLOCK.crystal.id) {
+    world.set(hit.x, hit.y, hit.z, BLOCK.crystal.id);
+    hit = { ...hit, id: BLOCK.crystal.id };
+    flushDirty(99);
+  }
+  player.target = nearOutcrop ? hit : { x: bx, y: bh + 3, z: bz, id: BLOCK.crystal.id, normal: [0, 1, 0] };
+  const t = player.target;
+  addGlowSprite(t.x + 0.5, t.y + 0.55, t.z + 0.62, 0xffc84f, 2.4, 0.46);
+  const oreLight = new THREE.PointLight(0xffcf7a, 9, 6, 2);
+  oreLight.position.set(t.x + 0.5, t.y + 0.8, t.z + 0.5);
+  fxGroup.add(oreLight);
   player.swingTime = 0.2;
+  playerActions.crack(0.58, t);
+  for (let i = 0; i < 26; i++) {
+    debris.spawn(t.x + 0.2 + Math.random() * 0.6, t.y + 0.4 + Math.random() * 0.8, t.z + 0.2 + Math.random() * 0.6, i % 3 ? 0xffb21f : 0x3dffd1, 1, { spread: 2.6, up: 4.6, life: 2.8 });
+    sparks.spawn(t.x + 0.2 + Math.random() * 0.6, t.y + 0.3 + Math.random() * 1, t.z + 0.2 + Math.random() * 0.6, 0xffd04a, 1, { spread: 1.5, up: 3.6, life: 2.4 });
+  }
   hud.startGame();
   setTheme('noon');
 
   stagedFx = (dt, t) => {
-    if (Math.random() < 0.6) {
+    if (Math.random() < 0.9) {
       const p = player.target;
-      debris.spawn(p.x + 0.5, p.y + 0.9, p.z + 0.5, Math.random() > 0.45 ? 0x8d8f96 : 0xffd166, 2, { spread: 1.6, up: 2.6, life: 1 });
-      sparks.spawn(p.x + 0.5, p.y + 0.8, p.z + 0.5, 0xffd166, 1, { spread: 0.8, up: 2, life: 0.9 });
+      debris.spawn(p.x + 0.2 + Math.random() * 0.6, p.y + 0.85, p.z + 0.2 + Math.random() * 0.6, Math.random() > 0.45 ? 0xffd166 : 0x9fffe8, 2, { spread: 1.8, up: 3, life: 1.6 });
+      sparks.spawn(p.x + 0.2 + Math.random() * 0.6, p.y + 0.9, p.z + 0.2 + Math.random() * 0.6, 0xffe6a8, 1, { spread: 1, up: 2.2, life: 1.4 });
       player.swingTime = 0.18;
     }
     // Keep the hero frame alive with drifting blight spores.
@@ -1178,6 +1264,8 @@ function stageFortress() {
   sim.forceCorruptArea(cx + 9, cz + 13, 8, 1);
   sim.forceCorruptArea(cx + 14, cz + 7, 7, 1);
   sim.advance(5.2);
+  // The run is already underway: Rift I is purified while the outpost holds the eastern front.
+  sim.clearRift(sim.rifts[0]);
   flushDirty(99);
 
   const eye = new THREE.Vector3(cx - 14, h + 4.4, cz + 18.5);
@@ -1195,6 +1283,18 @@ function stageFortress() {
   stats.mined = 312;
   stats.placed = 196;
   elapsed = 286;
+  // A later-run backpack, deliberately different from the cover frame: more stone, fewer leaves,
+  // and a crafted Purifier Beacon selected for the next push.
+  inventory.counts[BLOCK.grass.id] = 37;
+  inventory.counts[BLOCK.stone.id] = 34;
+  inventory.counts[BLOCK.cobble.id] = 27;
+  inventory.counts[BLOCK.planks.id] = 19;
+  inventory.counts[BLOCK.log.id] = 11;
+  inventory.counts[BLOCK.leaves.id] = 6;
+  inventory.counts[BLOCK.sand.id] = 5;
+  inventory.counts[BLOCK.ward.id] = 5;
+  inventory.counts[BLOCK.beacon.id] = 2;
+  inventory.select(8);
   hud.startGame();
   player.swingTime = 0.15;
   stagedFx = (dt) => {
@@ -1265,6 +1365,11 @@ function stageGameOver() {
   stats.mined = 431;
   stats.placed = 238;
   elapsed = 352;
+  // This was not a fresh start: one rift was already purified and the sanctuary had healed blocks
+  // before the second front reached the Heart.
+  sim.rifts[0].cleared = true;
+  sim.riftsCleared = 1;
+  sim.purified = 184;
   health = 0;
   hud.startGame();
   // A visible rift pillar above the card, so the corrupted world reads even around the overlay.
